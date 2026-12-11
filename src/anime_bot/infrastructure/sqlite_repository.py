@@ -1,6 +1,4 @@
 import sqlite3
-from os import name
-
 from anime_bot.domain.entities import Anime, Genre, Episode
 
 
@@ -219,3 +217,30 @@ class SQLiteAnimeCatalogRepository:
                 name=first_row[1],
                 genres=genres,
             )
+
+    def search_anime_by_name(self, name: str) -> list[Anime]:
+        name = name.strip()
+        if not name:
+            return []
+
+        with sqlite3.connect(self.database_path) as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                SELECT DISTINCT a.id, a.name
+                FROM anime AS a
+                WHERE LOWER(a.name) LIKE LOWER(?)
+                ORDER BY a.name ASC
+                """,
+                (f"%{name}%",),
+            )
+
+            rows = cursor.fetchall()
+
+            return [
+                Anime(id=row[0], name=row[1], genres=())
+                for row in rows
+            ]
+
+    def search_anime_by_genre(self, genre_name: str) -> list[Anime]:
+        pass
